@@ -600,7 +600,7 @@ function plantForest(group, batch, r, bio, isl){
   if(t.type === 'round' || t.type === 'pine'){
     var snowy = t.type === 'pine' && t.snowy;
     var trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(.20,.36,1,6), lam(t.trunk), n);
-    var crownGeo = t.type === 'pine' ? new THREE.ConeGeometry(1,1.9,7) : new THREE.IcosahedronGeometry(1,1);
+    var crownGeo = t.type === 'pine' ? new THREE.ConeGeometry(1,1.9,6) : new THREE.IcosahedronGeometry(1, isl.type === 'home' ? 1 : 0);
     var crowns = new THREE.InstancedMesh(crownGeo, lam(0xffffff), n*3);
     var shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(1,10),
       new THREE.MeshBasicMaterial({ color:0x14301f, transparent:true, opacity:.14, depthWrite:false }), n);
@@ -612,7 +612,7 @@ function plantForest(group, batch, r, bio, isl){
         a = rand(0,6.3); rr = Math.sqrt(random())*r*0.93;
         x = Math.cos(a)*rr; z = Math.sin(a)*rr;
         gy = H(x,z);
-        if(!blocked(x,z) && slopeAt(isl, x, z) < 0.85 && gy > -1.9){ ok = true; break; }
+        if(!blocked(x,z) && slopeAt(isl, x, z) < 1.25 && gy > -2.4){ ok = true; break; }
       }
       if(!ok){ continue; }
       var sc = rand(0.55,1.05), h = rand(2.6,4.0)*sc;
@@ -652,7 +652,7 @@ function plantForest(group, batch, r, bio, isl){
   for(var i2=0;i2<n;i2++){
     var a2 = rand(0,6.3), rr2 = Math.sqrt(random())*r*0.90;
     var x2 = Math.cos(a2)*rr2, z2 = Math.sin(a2)*rr2;
-    if(blocked(x2,z2) || slopeAt(isl, x2, z2) > 0.9) continue;
+    if(blocked(x2,z2) || slopeAt(isl, x2, z2) > 1.25) continue;
     var y2 = H(x2, z2);
     if(y2 < -1.9) continue;
     var s2 = rand(0.6,1.1);
