@@ -470,7 +470,7 @@ var BIOMES = [
     house:{ wall:0xf0e0b0, roof:0xe8b83a, roofType:'dome', trim:0xc89a2a, base:0xc8b070 },
     crystal:0xffe066, line:'Golden domes under a sky of fallen stars.' },
 
-  { id:'dead', name:'Dead Land', emoji:'💀', top:0x5a5a58, rock:0x46464a, grass:0x4e4e4c,
+  { id:'dead', name:'Dead Land', emoji:'💀', top:0x7c7a74, rock:0x5e5c58, grass:0x6a6862,
     tree:{ type:'dead', trunk:0x3a3a3a, crown:0x4a4a48, n:70 },
     house:{ wall:0x6a6660, roof:0x3a3634, roofType:'broken', trim:0x2a2624, base:0x54504c },
     crystal:0xb06aff, line:'A broken land. The houses lean, the trees are bare, and the power crystal still burns.' }
@@ -1354,30 +1354,47 @@ islands.push(home);
   }
 })();
 
+// pick the rim point that sits closest in height to the far end, so bridges stay level
+function bestRimPoint(isl, tx, tz, targetY){
+  var dx = tx - isl.x, dz = tz - isl.z, d = Math.hypot(dx, dz) || 1;
+  var base = Math.atan2(dz, dx);
+  var best = null;
+  [0.58, 0.66, 0.74, 0.82, 0.90].forEach(function(f){
+    [-0.16, -0.08, 0, 0.08, 0.16].forEach(function(off){
+      var a = base + off, rr = isl.r * f;
+      var x = isl.x + Math.cos(a)*rr, z = isl.z + Math.sin(a)*rr;
+      var y = isl.y + terrainHeight(isl, x - isl.x, z - isl.z);
+      var score = Math.abs(y - targetY) + Math.abs(off)*4 + Math.abs(f - 0.84)*3;
+      if(!best || score < best.score) best = { x:x, z:z, y:y, score:score };
+    });
+  });
+  return best;
+}
+
 // a point on an island's rim facing a target
 function rimPoint(isl, tx, tz, inset){
   var dx = tx - isl.x, dz = tz - isl.z, d = Math.hypot(dx, dz) || 1;
-  var rr = isl.r * (inset === undefined ? 0.92 : inset);
+  var rr = isl.r * (inset === undefined ? 0.84 : inset);
   var x = isl.x + dx/d*rr, z = isl.z + dz/d*rr;
   return { x: x, z: z, y: isl.y + terrainHeight(isl, x - isl.x, z - isl.z) };
 }
 
 (function(){
   [0,3,6,9].forEach(function(i){
-    var a = rimPoint(home, inner[i].x, inner[i].z);
-    var b = rimPoint(inner[i], home.x, home.z);
-    addBridge(a, b);
+    var b0 = rimPoint(inner[i], home.x, home.z);
+    var a0 = bestRimPoint(home, inner[i].x, inner[i].z, b0.y);
+    addBridge(a0, b0);
   });
   for(var i2=0;i2<12;i2++){
     var j = (i2+1)%12;
-    var a2 = rimPoint(inner[i2], inner[j].x, inner[j].z);
-    var b2 = rimPoint(inner[j], inner[i2].x, inner[i2].z);
-    addBridge(a2, b2);
+    var b3 = rimPoint(inner[j], inner[i2].x, inner[i2].z);
+    var a3 = bestRimPoint(inner[i2], inner[j].x, inner[j].z, b3.y);
+    addBridge(a3, b3);
   }
   [1,4,7,10].forEach(function(k){
-    var ai = rimPoint(home, inner[k].x, inner[k].z, 0.90);
-    var bi = rimPoint(inner[k], home.x, home.z, 0.90);
-    addRope({ x: ai.x, z: ai.z, y: ai.y + 3.4 }, { x: bi.x, z: bi.z, y: bi.y + 3.4 });
+    var bi2 = rimPoint(inner[k], home.x, home.z, 0.90);
+    var ai2 = bestRimPoint(home, inner[k].x, inner[k].z, bi2.y);
+    addRope({ x: ai2.x, z: ai2.z, y: ai2.y + 3.4 }, { x: bi2.x, z: bi2.z, y: bi2.y + 3.4 });
   });
 })();
 
