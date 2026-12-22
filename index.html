@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Eternal Kingdom v0.6</title>
+<title>Eternal Kingdom v0.7</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { width:100%; height:100%; overflow:hidden; background:#0b1c3a; touch-action:none;
@@ -93,7 +93,7 @@
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div class="chip">🏝️ ETERNAL KINGDOM v0.6</div>
+  <div class="chip">🏝️ ETERNAL KINGDOM v0.7</div>
   <div class="chip" id="isleInfo">🍃 Home Island</div>
 </div>
 
@@ -120,7 +120,7 @@
 
 <div class="overlay" id="start">
   <h1>ETERNAL KINGDOM</h1>
-  <div class="ver">v0.6</div>
+  <div class="ver">v0.7</div>
   <div class="tag">🌍 12 biomes &bull; 13 huge islands &bull; one village each<br>🌲 Forests, mountains and a dead land<br>🌉 Walk the sky bridges &bull; ride the single ropes<br>🔮 Wake the power crystal on every island<br>🏘️ Each village built its own way</div>
   <button class="playbtn" id="playBtn">▶ PLAY</button>
   <div class="keys">📱 Joystick to run &bull; jump / attack / slide<br>💻 WASD run &bull; Space jump &bull; J attack &bull; K slide &bull; E talk</div>
@@ -143,13 +143,16 @@ function showErr(m){
 window.addEventListener('error', function(e){ showErr(e.message || e); });
 
 // ---------- renderer / scene ----------
+var TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+var QPARAM = (location.search.match(/q=(high|low)/) || [])[1];
+var LOWQ = QPARAM ? (QPARAM === 'low') : TOUCH;
 var canvas = document.getElementById('c');
 var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOWQ ? 1.1 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 0.98;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -157,21 +160,22 @@ var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(58, window.innerWidth/window.innerHeight, 0.1, 3200);
 var SKY = new THREE.Color(0x8dceec);
 scene.background = SKY;
-scene.fog = new THREE.Fog(0xc2e2f0, 420, 1600);
+scene.fog = new THREE.Fog(0xc9dde6, 340, 1400);
 
-var hemi = new THREE.HemisphereLight(0xd9f4ff, 0x596b49, 0.9); scene.add(hemi);
-var sun = new THREE.DirectionalLight(0xfff3d0, 1.15); sun.position.set(120, 190, 90); scene.add(sun);
+var hemi = new THREE.HemisphereLight(0xdfefff, 0x4e5a42, 0.62); scene.add(hemi);
+var sun = new THREE.DirectionalLight(0xfff2dc, 1.05); sun.position.set(120, 190, 90); scene.add(sun);
+scene.add(sun.target);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-95; sun.shadow.camera.right=95;
-sun.shadow.camera.top=95; sun.shadow.camera.bottom=-95;
-sun.shadow.camera.near=1; sun.shadow.camera.far=420;
+sun.shadow.mapSize.set(LOWQ ? 1024 : 2048, LOWQ ? 1024 : 2048);
+sun.shadow.camera.left=-62; sun.shadow.camera.right=62;
+sun.shadow.camera.top=62; sun.shadow.camera.bottom=-62;
+sun.shadow.camera.near=1; sun.shadow.camera.far=380;
 sun.shadow.bias=-0.001; sun.shadow.normalBias=0.08;
 
 var skyDome = new THREE.Mesh(new THREE.SphereGeometry(2800,48,28), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: 'varying vec3 vPos; void main(){float h=clamp(normalize(vPos).y,0.,1.);vec3 c=mix(vec3(.80,.92,.96),vec3(.20,.55,.82),pow(h,.62)); gl_FragColor=vec4(c,1.);}'
+  fragmentShader: 'varying vec3 vPos; void main(){float h=clamp(normalize(vPos).y,0.,1.);vec3 c=mix(vec3(.86,.90,.90),vec3(.33,.55,.72),pow(h,.75)); gl_FragColor=vec4(c,1.);}'
 }));
 scene.add(skyDome);
 
@@ -471,6 +475,27 @@ var BIOMES = [
     house:{ wall:0x6a6660, roof:0x3a3634, roofType:'broken', trim:0x2a2624, base:0x54504c },
     crystal:0xb06aff, line:'A broken land. The houses lean, the trees are bare, and the power crystal still burns.' }
 ];
+function naturalise(hex, amt){
+  var c = new THREE.Color(hex);
+  var l = 0.299*c.r + 0.587*c.g + 0.114*c.b;
+  c.r += (l - c.r)*amt; c.g += (l - c.g)*amt; c.b += (l - c.b)*amt;
+  return c.getHex();
+}
+BIOMES.forEach(function(b){
+  b.top = naturalise(b.top, 0.24);
+  b.rock = naturalise(b.rock, 0.14);
+  b.grass = naturalise(b.grass, 0.22);
+  b.crystal = naturalise(b.crystal, 0.28);
+  if(b.tree){
+    if(b.tree.crown !== undefined) b.tree.crown = naturalise(b.tree.crown, 0.22);
+    if(b.tree.trunk !== undefined) b.tree.trunk = naturalise(b.tree.trunk, 0.12);
+  }
+  if(b.house){
+    b.house.wall = naturalise(b.house.wall, 0.18);
+    b.house.roof = naturalise(b.house.roof, 0.20);
+    b.house.base = naturalise(b.house.base, 0.12);
+  }
+});
 var BIOME_BY_ID = {};
 BIOMES.forEach(function(b){ BIOME_BY_ID[b.id] = b; });
 
@@ -587,7 +612,7 @@ function addMountain(batch, x, z, rad, h, bio, snowy){
 }
 // ---------- trees on real ground (terrain-aware) ----------
 function plantForest(group, batch, r, bio, isl){
-  var t = bio.tree, n = Math.min(1500, Math.round(t.n * Math.max(1, (isl.r*isl.r)/(45*45))));
+  var t = bio.tree, n = Math.min(1500, Math.round(t.n * Math.max(1, (isl.r*isl.r)/(45*45)) * (LOWQ ? 0.72 : 1)));
   var H = function(x,z){ return terrainHeight(isl, x, z); };
   var blocked = function(x,z){
     if(Math.hypot(x, z) < isl.r*0.16) return true;
@@ -1131,7 +1156,7 @@ function makeIsland(bio, x, z, r, y, outward){
   var meshes = batch.build();
   meshes.forEach(function(m){ group.add(m); });
   var falls = [];
-  var nf = bio.id === 'water' ? 3 : (random() < 0.6 ? 1 : 0);
+  var nf = bio.id === 'water' ? 2 : (random() < 0.45 ? 1 : 0);
   for(var f=0; f<nf; f++) falls.push(waterfall(group, rand(0, Math.PI*2), r, rand(26, 46), -2.2));
   isl.falls = falls;
   shrines.push(isl);
@@ -1238,20 +1263,15 @@ function buildHome(){
   var crystalMat = new THREE.MeshLambertMaterial({ color: 0xe89af0, emissive: 0xd878f0, emissiveIntensity: 0.85, flatShading: true });
   var crystal = new THREE.Mesh(new THREE.OctahedronGeometry(3.0, 0), crystalMat);
   crystal.position.set(0, isl.castlePad + 21.5, -42); group.add(crystal);
-  var beamMat = new THREE.MeshBasicMaterial({ color: 0xe88af8, transparent: true, opacity: 0.26, depthWrite: false, fog: false });
-  var beam = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 4.6, 420, 14, 1, true), beamMat);
-  beam.position.set(0, isl.castlePad + 210, -42); group.add(beam);
-  var beamCoreMat = new THREE.MeshBasicMaterial({ color: 0xf8d8ff, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
-  var core = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.8, 420, 10, 1, true), beamCoreMat);
-  core.position.set(0, isl.castlePad + 210, -42); group.add(core);
+
 
   var falls = [];
-  [0.5, 2.4, 4.5, 5.6].forEach(function(a){ falls.push(waterfall(group, a, HOME_R, 34, -2.4)); });
+  [0.6, 2.6].forEach(function(a){ falls.push(waterfall(group, a, HOME_R, 34, -2.4)); });
   isl.falls = falls;
   isl.castleCrystal = crystal;
   for(var ca=-1; ca<=1; ca+=2) for(var cb=-1; cb<=1; cb+=2) isl.cols.push({ x: ca*8, z: -42 + cb*8, r: 3.2 });
   isl.cols.push({ x: 0, z: -42, r: 7.0 });
-  isl.beamMat = beamMat; isl.beamCoreMat = beamCoreMat; isl.crystalMat = crystalMat;
+  isl.crystalMat = crystalMat;
   scene.add(group);
   return isl;
 }
@@ -1916,9 +1936,11 @@ function frame(){
   requestAnimationFrame(frame);
   var t = performance.now(), dt = Math.min(0.05, (t-last)/1000); last = t; now = t/1000;
 
+  sun.position.set(P.x + 70, 120, P.z + 45);
+  sun.target.position.set(P.x, 0, P.z);
+  sun.target.updateMatrixWorld();
+
   var pulse = 0.5 + 0.5*Math.sin(now*2.2);
-  home.beamMat.opacity = 0.18 + 0.14*pulse;
-  home.beamCoreMat.opacity = 0.42 + 0.25*pulse;
   home.crystalMat.emissiveIntensity = 0.6 + 0.4*pulse;
   home.castleCrystal.rotation.y += dt*0.7;
   home.castleCrystal.position.y = home.castlePad + 21.5 + Math.sin(now*1.3)*0.4;
@@ -2155,6 +2177,41 @@ if(location.search.indexOf('test=fix') >= 0){
   }
   out.errs = window.__errors.slice(0,2);
   document.title = 'FIX ' + JSON.stringify(out);
+}
+
+if(location.search.indexOf('test=fps2') >= 0){
+  document.getElementById('playBtn').click();
+  setTimeout(function(){
+    var N = 40, t0 = Date.now();
+    for(var i=0;i<N;i++) renderer.render(scene, camera);
+    var ms = (Date.now() - t0) / N;
+    document.title = 'FPS2 ' + JSON.stringify({
+      msPerFrame: Math.round(ms*10)/10, fps: Math.round(1000/ms), lowq: LOWQ,
+      calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
+      size: [window.innerWidth, window.innerHeight], dpr: renderer.getPixelRatio()
+    });
+  }, 800);
+}
+
+if(location.search.indexOf('test=fps') >= 0){
+  document.getElementById('playBtn').click();
+  var t0 = 0, samples = [];
+  var probe = function(t){
+    if(!t0) t0 = t;
+    if(t - t0 < 4000){ samples.push(t); requestAnimationFrame(probe); return; }
+    var dts = [];
+    for(var i=1;i<samples.length;i++) dts.push(samples[i]-samples[i-1]);
+    dts.sort(function(a,b){ return a-b; });
+    var med = dts[Math.floor(dts.length/2)] || 0;
+    var avg = dts.reduce(function(a,b){ return a+b; }, 0) / (dts.length || 1);
+    document.title = 'FPS ' + JSON.stringify({
+      frames: samples.length, medianMs: Math.round(med*10)/10, avgMs: Math.round(avg*10)/10,
+      fpsMedian: Math.round(1000/(med||1)), lowq: LOWQ,
+      calls: renderer.info.render.calls, tris: renderer.info.render.triangles,
+      size: [window.innerWidth, window.innerHeight], dpr: renderer.getPixelRatio()
+    });
+  };
+  requestAnimationFrame(probe);
 }
 
 camera.position.set(0, 34, 88);
