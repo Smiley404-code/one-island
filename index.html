@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Eternal Kingdom v0.5</title>
+<title>Eternal Kingdom v0.6</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { width:100%; height:100%; overflow:hidden; background:#0b1c3a; touch-action:none;
@@ -93,7 +93,7 @@
 <canvas id="c"></canvas>
 
 <div id="hud">
-  <div class="chip">🏝️ ETERNAL KINGDOM v0.5</div>
+  <div class="chip">🏝️ ETERNAL KINGDOM v0.6</div>
   <div class="chip" id="isleInfo">🍃 Home Island</div>
 </div>
 
@@ -120,7 +120,7 @@
 
 <div class="overlay" id="start">
   <h1>ETERNAL KINGDOM</h1>
-  <div class="ver">v0.5</div>
+  <div class="ver">v0.6</div>
   <div class="tag">🌍 12 biomes &bull; 13 huge islands &bull; one village each<br>🌲 Forests, mountains and a dead land<br>🌉 Walk the sky bridges &bull; ride the single ropes<br>🔮 Wake the power crystal on every island<br>🏘️ Each village built its own way</div>
   <button class="playbtn" id="playBtn">▶ PLAY</button>
   <div class="keys">📱 Joystick to run &bull; jump / attack / slide<br>💻 WASD run &bull; Space jump &bull; J attack &bull; K slide &bull; E talk</div>
@@ -616,6 +616,7 @@ function plantForest(group, batch, r, bio, isl){
       }
       if(!ok){ continue; }
       var sc = rand(0.55,1.05), h = rand(2.6,4.0)*sc;
+      if(isl.cols) isl.cols.push({ x:x, z:z, r: 0.55*sc });
       d.position.set(x, gy + h*0.5, z); d.rotation.set(0,a,rand(-.04,.04)); d.scale.set(sc,h,sc); d.updateMatrix();
       trunks.setMatrixAt(placed, d.matrix);
       for(var k=0;k<3;k++){
@@ -656,6 +657,7 @@ function plantForest(group, batch, r, bio, isl){
     var y2 = H(x2, z2);
     if(y2 < -1.9) continue;
     var s2 = rand(0.6,1.1);
+    if(isl.cols) isl.cols.push({ x:x2, z:z2, r: (t.type==='crystal'?0.75:0.55)*s2 });
     if(t.type === 'palm'){
       box(batch, 0.34*s2, 4.6*s2, 0.34*s2, x2, y2 + 2.3*s2, z2, t.trunk, 0);
       for(var f=0; f<6; f++){
@@ -930,6 +932,8 @@ function planVillage(isl){
   isl.spots = spots;
   isl.pads = [{ x:0, z:0, r:r*0.64, h:0 }];
   isl.houses = spots.map(function(sp){ return { x:sp.x, z:sp.z, r:3.2*sp.s }; });
+  isl.cols = isl.cols || [];
+  spots.forEach(function(sp){ isl.cols.push({ x:sp.x, z:sp.z, r:3.4*sp.s }); });
 }
 
 function buildVillageGeometry(batch, isl){
@@ -953,6 +957,7 @@ function buildVillageGeometry(batch, isl){
   }
   box(batch, 1.9, .18, .3, wx, wy + 2.5, wz, 0x6a5238, wa);
   isl.houses.push({ x:wx, z:wz, r:1.3 });
+  isl.cols.push({ x:wx, z:wz, r:1.35 });
   // fences around the terrace edge
   var fn = 12;
   for(var f=0; f<fn; f++){
@@ -1083,7 +1088,7 @@ function makeIsland(bio, x, z, r, y, outward){
   var isl = { group: group, x: x, z: z, r: r, y: y, bio: bio, type: 'island',
     seed: (random()*100000)|0, freq: rand(0.020, 0.032), hill: rand(8, 14),
     dome: rand(9, 16),
-    peaks: [], pads: [], spots: [], houses: [], awake: false };
+    peaks: [], pads: [], spots: [], houses: [], cols: [], awake: false };
   // mountain ridges on the outward side, hills everywhere
   var mCount = 2 + (random()*2|0);
   for(var m=0;m<mCount;m++){
@@ -1121,6 +1126,7 @@ function makeIsland(bio, x, z, r, y, outward){
   }
   buildVillageGeometry(batch, isl);
   isl.shrine = buildShrine(group, batch, bio, r, isl.pads[0].h);
+  isl.cols.push({ x:0, z:0, r: r*0.11 });
   biomeProps(batch, isl);
   var meshes = batch.build();
   meshes.forEach(function(m){ group.add(m); });
@@ -1140,7 +1146,7 @@ function buildHome(){
   var bio = BIOME_BY_ID.leaf;
   var group = new THREE.Group();
   var isl = { group: group, x:0, z:0, r:HOME_R, y:0, bio:bio, type:'home',
-    seed: 771, freq: 0.013, hill: 26, dome: 34, peaks: [], pads: [], spots: [], houses: [], awake: true };
+    seed: 771, freq: 0.013, hill: 26, dome: 34, peaks: [], pads: [], spots: [], houses: [], cols: [], awake: true };
   isl.peaks.push({ x: 0, z: -104, r: 32, h: 74 });
   isl.peaks.push({ x: -72, z: -78, r: 27, h: 56 });
   isl.peaks.push({ x: 76, z: -74, r: 28, h: 58 });
@@ -1157,6 +1163,7 @@ function buildHome(){
     var s = rand(1.35, 1.75);
     isl.spots.push({ x:x, z:z, ry:Math.atan2(-x,-z), s:s });
     isl.houses.push({ x:x, z:z, r:3.2*s });
+    isl.cols.push({ x:x, z:z, r:3.4*s });
   }
   isl.pads[0].h = baseHeight(isl, 0, 26);
   isl.pads.push({ x: 0, z: -42, r: 30, h: baseHeight(isl, 0, -42) });
@@ -1193,6 +1200,7 @@ function buildHome(){
     for(var c2=-1;c2<=1;c2+=2) cyl(batch, .10, 1.9, mx2 + Math.cos(ma)*c2*1.2, my + .95, mz2 + Math.sin(ma)*c2*1.2, 0x6a5238, 0);
     box(batch, 3.2, .18, 2.2, mx2, my + 2.1, mz2, pick([0xc85a3a, 0x4a7ab8, 0x7a5a8a]), ma);
     isl.houses.push({ x:mx2, z:mz2, r:1.8 });
+    isl.cols.push({ x:mx2, z:mz2, r:2.0 });
   }
   var meshes = batch.build();
   meshes.forEach(function(m){ group.add(m); });
@@ -1241,6 +1249,8 @@ function buildHome(){
   [0.5, 2.4, 4.5, 5.6].forEach(function(a){ falls.push(waterfall(group, a, HOME_R, 34, -2.4)); });
   isl.falls = falls;
   isl.castleCrystal = crystal;
+  for(var ca=-1; ca<=1; ca+=2) for(var cb=-1; cb<=1; cb+=2) isl.cols.push({ x: ca*8, z: -42 + cb*8, r: 3.2 });
+  isl.cols.push({ x: 0, z: -42, r: 7.0 });
   isl.beamMat = beamMat; isl.beamCoreMat = beamCoreMat; isl.crystalMat = crystalMat;
   scene.add(group);
   return isl;
@@ -1708,17 +1718,23 @@ function respawn(){
   toast('💨 The wind carried you back');
 }
 
-function collideHouses(isl){
-  if(!isl || !isl.houses) return;
-  for(var i=0;i<isl.houses.length;i++){
-    var h = isl.houses[i];
-    var dx = P.x - (isl.x + h.x), dz = P.z - (isl.z + h.z);
-    var d = Math.hypot(dx, dz), rr = h.r*0.8;
-    if(d < rr && d > 0.001){
-      P.x = isl.x + h.x + dx/d*rr;
-      P.z = isl.z + h.z + dz/d*rr;
-      var vd = (P.vx*dx + P.vz*dz)/(d*d);
-      if(vd < 0){ P.vx -= dx*vd*0.9; P.vz -= dz*vd*0.9; }
+function collideObjects(isl){
+  if(!isl || !isl.cols) return;
+  var cols = isl.cols;
+  for(var i=0;i<cols.length;i++){
+    var h = cols[i];
+    var wx = isl.x + h.x, wz = isl.z + h.z;
+    var dx = P.x - wx, dz = P.z - wz;
+    if(Math.abs(dx) > h.r || Math.abs(dz) > h.r) continue;
+    var hy = isl.y + terrainHeight(isl, h.x, h.z);
+    if(Math.abs(hy - P.y) > 5) continue;
+    var d = Math.hypot(dx, dz);
+    if(d < h.r){
+      if(d < 0.001){ dx = 1; dz = 0; d = 1; }
+      P.x = wx + dx/d*h.r;
+      P.z = wz + dz/d*h.r;
+      var vd = (P.vx*dx + P.vz*dz) / (d*d);
+      if(vd < 0){ P.vx -= dx*vd; P.vz -= dz*vd; }
     }
   }
 }
@@ -1749,7 +1765,7 @@ function updatePlayer(dt){
     var gx = (terrainHeight(isl0, P.x-isl0.x+0.8, P.z-isl0.z) - terrainHeight(isl0, P.x-isl0.x-0.8, P.z-isl0.z))/1.6;
     var gz = (terrainHeight(isl0, P.x-isl0.x, P.z-isl0.z+0.8) - terrainHeight(isl0, P.x-isl0.x, P.z-isl0.z-0.8))/1.6;
     var uphill = (gx*P.vx + gz*P.vz) / (sp || 1);
-    maxNow = MAX / (1 + Math.max(0, uphill)*0.9);
+    maxNow = MAX / (1 + Math.max(0, uphill)*0.25);
     if(uphill < 0){ P.vx += gx*(-uphill)*8*dt; P.vz += gz*(-uphill)*8*dt; }
   }
   if(sp > maxNow){ P.vx *= maxNow/sp; P.vz *= maxNow/sp; sp = maxNow; }
@@ -1761,14 +1777,12 @@ function updatePlayer(dt){
     var nx = P.x + P.vx*dt/steps, nz = P.z + P.vz*dt/steps;
     var g = groundAt(nx, nz, P.y);
     if(g){
-      var steep = 0;
-      if(g.island) steep = slopeAt(g.island, nx-g.island.x, nz-g.island.z);
-      if(P.grounded && steep > 1.55 && g.y > P.y + 0.08){
-        P.vx *= 0.25; P.vz *= 0.25; break;
+      if(P.grounded && g.y - P.y > 1.15){
+        P.vx *= 0.2; P.vz *= 0.2; break;
       }
       P.x = nx; P.z = nz;
       if(P.grounded) P.y = g.y;
-      if(g.island) collideHouses(g.island);
+      if(g.island) collideObjects(g.island);
     } else {
       if(P.grounded){ P.vx *= 0.1; P.vz *= 0.1; break; }
       P.x = nx; P.z = nz;
@@ -1777,7 +1791,7 @@ function updatePlayer(dt){
 
   // vertical
   if(P.grounded){
-    var gg = groundAt(P.x, P.z, P.y);
+    var gg = groundAt(P.x, P.z, P.y + 1.2) || groundAt(P.x, P.z, P.y);
     if(gg){ P.y = gg.y; lastSafe.x = P.x; lastSafe.z = P.z; lastSafe.y = P.y; }
     else { P.grounded = false; }
   }
@@ -2101,6 +2115,46 @@ if(location.search.indexOf('test=joy') >= 0){
     rightDot: Math.round((rt.dx*rgtV.x + rt.dz*rgtV.z)*100)/100,
     errs: window.__errors.slice(0,2) };
   document.title = 'JOY ' + JSON.stringify(res);
+}
+
+if(location.search.indexOf('test=fix') >= 0){
+  document.getElementById('playBtn').click();
+  var out = {};
+  var hc = home.cols[0];
+  var hx = home.x + hc.x, hz = home.z + hc.z;
+  P.x = hx + 12; P.z = hz; P.y = terrainHeight(home, P.x, P.z); P.grounded = true;
+  P.vx = P.vz = 0;
+  cameraYaw = Math.atan2(1, 0);
+  joyVec.x = 0; joyVec.y = -1;
+  for(var i=0;i<60;i++) updatePlayer(0.05);
+  joyVec.x = 0; joyVec.y = 0;
+  out.houseR = Math.round(hc.r*10)/10;
+  out.houseDist = Math.round(Math.hypot(P.x-hx, P.z-hz)*10)/10;
+  var best = null;
+  for(var a=0;a<24;a++) for(var rr=30; rr<105; rr+=6){
+    var ang = a/24*Math.PI*2;
+    var sx = Math.cos(ang)*rr, sz = Math.sin(ang)*rr;
+    var sl = slopeAt(home, sx, sz);
+    if(sl > 0.75 && sl < 1.6 && (!best || sl > best.sl)) best = { x:sx, z:sz, sl:sl };
+  }
+  if(best){
+    var gx = (terrainHeight(home, best.x+1, best.z) - terrainHeight(home, best.x-1, best.z))/2;
+    var gz = (terrainHeight(home, best.x, best.z+1) - terrainHeight(home, best.x, best.z-1))/2;
+    var gl = Math.hypot(gx, gz) || 1;
+    var ux = gx/gl, uz = gz/gl;
+    P.x = best.x; P.z = best.z; P.y = terrainHeight(home, P.x, P.z); P.grounded = true;
+    P.vx = P.vz = 0;
+    cameraYaw = Math.atan2(-ux, -uz);
+    var y0 = P.y, d0x = P.x, d0z = P.z;
+    joyVec.x = 0; joyVec.y = -1;
+    for(var j=0;j<50;j++) updatePlayer(0.05);
+    joyVec.x = 0; joyVec.y = 0;
+    out.slope = Math.round(best.sl*100)/100;
+    out.climbed = Math.round((P.y - y0)*10)/10;
+    out.moved = Math.round(Math.hypot(P.x-d0x, P.z-d0z)*10)/10;
+  }
+  out.errs = window.__errors.slice(0,2);
+  document.title = 'FIX ' + JSON.stringify(out);
 }
 
 camera.position.set(0, 34, 88);
